@@ -6,7 +6,7 @@ Pairs with `mac/host/`. `main.py` is the entire firmware: a single-file MicroPyt
 
 See the root `README.md` (Setup → Pico). `umqtt.simple` lives in `/lib` and survives `main.py` updates; `secrets.py` is gitignored.
 
-`mac/host` writes the feed over HTTP; setting its value by hand on the Adafruit IO dashboard works too (the Pico can't tell the two apart), which makes the dashboard a manual override. A manual value can add a hold in minutes, e.g. `red:60`: it stays that long instead of 5 minutes, unless the host changes state first.
+`mac/host` writes the feed over HTTP; setting its value by hand on the Adafruit IO dashboard works too (the Pico can't tell the two apart), which makes the dashboard a manual override. The website's admin buttons write the same way, through Guiddleware's `/onairsign`. A manual value can add a hold in minutes, e.g. `red:60`: it stays that long instead of 5 minutes, unless the host changes state first.
 
 ## Architecture
 
