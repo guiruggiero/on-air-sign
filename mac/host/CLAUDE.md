@@ -24,7 +24,7 @@ node monitor.mjs & tail -f logs.log
 
 1. **Home** — the default gateway's MAC (`route` + `arp`) must match `HOME_ROUTER_MAC`, ignoring case and leading zeros. (The WiFi SSID is unreadable on modern macOS without a paid-developer entitlement.) A full-tunnel VPN reads as "not home" — accepted
 2. **`probe`** — only if home
-3. **State** — OFF unless in a meeting; then RED if a camera is on, else YELLOW. Each change is written to the feed `on-air-sign` (`POST …/feeds/on-air-sign/data`), including on the first poll (clears a sign left on by a crash). During a meeting the value is re-written every 60s so the Pico's 5-minute staleness check never trips
+3. **State** — OFF unless in a meeting; then RED if a camera is on, else YELLOW. Each change is written to the `control` feed (`POST …/feeds/control/data`), including on the first poll (clears a sign left on by a crash). During a meeting the value is re-written every 60s so the Pico's 5-minute staleness check never trips
 4. **Errors** — a failed poll holds the state; a failed write rolls it back so the next poll retries. Each error is logged once until it changes
 
 Also: a macOS notification on each new polling error, saying what to do for the fixable ones (Screen Recording names the exact `node` binary to grant; a missing probe says to run `./build.sh`). Screen Recording is typically lost after a Node upgrade — Homebrew's `node` is ad-hoc signed, so every upgrade needs a re-grant. Optional notifications on transitions (`NOTIFY_ON_CHANGE`, off); `SIGINT`/`SIGTERM` stops polling, writes OFF, and exits; `logs.log`/`errors.log` trimmed at 200KB.

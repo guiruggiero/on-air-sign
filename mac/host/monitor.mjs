@@ -125,7 +125,7 @@ function notify(message, title = "On Air sign") {
 }
 
 // Write the state to the Adafruit IO feed the Pico polls. Resolves true on success
-const FEED_URL = `https://io.adafruit.com/api/v2/${process.env.ADAFRUIT_IO_USERNAME}/feeds/on-air-sign/data`;
+const FEED_URL = `https://io.adafruit.com/api/v2/${process.env.ADAFRUIT_IO_USERNAME}/feeds/control/data`;
 async function sendState(state) {
     try {
         const res = await fetch(FEED_URL, {

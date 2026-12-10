@@ -11,12 +11,13 @@ from umqtt.simple import MQTTClient
 import gc
 
 # Initializations
-# Adafruit IO feed over MQTT; the /json topic includes created_at
+# Adafruit IO feeds over MQTT
 ADAFRUIT_IO_HOST = "io.adafruit.com"
-ADAFRUIT_IO_TOPIC = f"{secrets.ADAFRUIT_IO_USERNAME}/feeds/on-air-sign/json"
-HEARTBEAT_TOPIC = f"{secrets.ADAFRUIT_IO_USERNAME}/feeds/pico" # Status for the admin card: online if recent
+CONTROL_TOPIC = f"{secrets.ADAFRUIT_IO_USERNAME}/feeds/control/json" # Commands sent to the sign
+SIGN_TOPIC = f"{secrets.ADAFRUIT_IO_USERNAME}/feeds/sign" # Reports the color shown; online if recent
 STALE_AFTER_S = 300 # 5m; older means the host stopped refreshing it, so OFF (a manual "red:60" holds 60m)
-HEARTBEAT_S = 60 # Not on color changes, to stay inside the 30 writes/min limit
+HEARTBEAT_S = 60 # Periodic report, even when nothing changed
+REPORT_MIN_S = 10 # Min gap between reports to stay inside the 30 writes/min limit shared with the host
 KEEPALIVE_S = 60 # Pinged at half this
 LOOP_MS = 200 # Message check interval
 RECONNECT_S = 10 # Adafruit IO allows 20 attempts/min
@@ -151,7 +152,8 @@ boot_time = time.time() - time.ticks_ms() // 1000 # For uptime; ticks_ms wraps a
 feed_value = "off"
 feed_created = 0
 feed_hold_s = STALE_AFTER_S
-shown = "off" # For the heartbeat; the ring itself can be green while WiFi reconnects
+shown = "off" # For reports; the ring itself can be green while WiFi reconnects
+reported = "off" # Last color published to the `sign` feed
 
 # /get replies are the record itself; live pushes nest it under "data"
 def on_message(topic, msg):
@@ -176,14 +178,16 @@ mqtt = MQTTClient("on-air-sign-pico", ADAFRUIT_IO_HOST, user = secrets.ADAFRUIT_
 mqtt.set_callback(on_message)
 def connect_mqtt():
     mqtt.connect()
-    mqtt.subscribe(ADAFRUIT_IO_TOPIC)
-    mqtt.publish(f"{ADAFRUIT_IO_TOPIC}/get", b"")
+    mqtt.subscribe(CONTROL_TOPIC)
+    mqtt.publish(f"{CONTROL_TOPIC}/get", b"")
     log("Connected to Adafruit IO")
 
-# Heartbeat: the color actually shown, uptime, and memory in bytes (publishing also serves as the keepalive)
+# Report: the color actually shown, uptime, and memory in bytes. Sent on connect, on color changes (rate-limited), and every HEARTBEAT_S; publishing also serves as the keepalive
 def send_heartbeat():
+    global reported
     gc.collect()
-    mqtt.publish(HEARTBEAT_TOPIC, json.dumps({"state": shown, "uptime_s": time.time() - boot_time, "mem_used": gc.mem_alloc(), "mem_free": gc.mem_free()}))
+    mqtt.publish(SIGN_TOPIC, json.dumps({"state": shown, "uptime_s": time.time() - boot_time, "mem_used": gc.mem_alloc(), "mem_free": gc.mem_free()}))
+    reported = shown
 
 mqtt_connected = False
 last_ping = time.ticks_ms()
@@ -209,9 +213,14 @@ while True:
 
         if mqtt.check_msg() is not None: # Non-blocking; calls on_message
             gc.collect() # Only messages and reconnects allocate
-        if time.ticks_diff(time.ticks_ms(), last_heartbeat) > HEARTBEAT_S * 1000:
+        now = time.ticks_ms()
+        if shown != reported and time.ticks_diff(now, last_heartbeat) >= REPORT_MIN_S * 1000:
+            # Color change: report it, a trailing send if it came too soon after the last one
             send_heartbeat()
-            last_ping = last_heartbeat = time.ticks_ms()
+            last_ping = last_heartbeat = now
+        elif time.ticks_diff(now, last_heartbeat) > HEARTBEAT_S * 1000:
+            send_heartbeat()
+            last_ping = last_heartbeat = now
         elif time.ticks_diff(time.ticks_ms(), last_ping) > KEEPALIVE_S * 500:
             mqtt.ping()
             last_ping = time.ticks_ms()
