@@ -20,14 +20,14 @@ node monitor.mjs & tail -f logs.log
 
 ## Architecture
 
-`monitor.mjs` (Node.js built-ins only) polls every 3s; each poll writes the feed at most once, capping writes at 20/min (Adafruit IO free limit: 30):
+`monitor.mjs` (Node.js built-ins only) polls 3s after the previous poll finishes; each poll writes the feed at most once, capping writes at 20/min (Adafruit IO free limit: 30). Polls never overlap — the write is awaited inside the poll — so writes land in order. Commands (`route`, `arp`, `probe`) run async with a 2s timeout, so they never block the event loop:
 
 1. **Home** — the default gateway's MAC (`route` + `arp`) must match `HOME_ROUTER_MAC`, ignoring case and leading zeros. (The WiFi SSID is unreadable on modern macOS without a paid-developer entitlement.) A full-tunnel VPN reads as "not home" — accepted
 2. **`probe`** — only if home
 3. **State** — OFF unless in a meeting; then RED if a camera is on, else YELLOW. Each change is written to the `control` feed (`POST …/feeds/control/data`), including on the first poll (clears a sign left on by a crash). During a meeting the value is re-written every 60s so the Pico's 5-minute staleness check never trips
-4. **Errors** — a failed poll holds the state; a failed write rolls it back so the next poll retries. Each error is logged once until it changes
+4. **Errors** — a failed poll holds the state; the state only advances once a write succeeds, so the next poll retries a failed one. Each error is logged once until it changes
 
-Also: a macOS notification on each new polling error, saying what to do for the fixable ones (Screen Recording names the binary to grant — the launcher under launchd, else the real `node`; a missing probe says to run `./build.sh`). Optional notifications on transitions (`NOTIFY_ON_CHANGE`, off); `SIGINT`/`SIGTERM` stops polling, writes OFF, and exits; `logs.log`/`errors.log` trimmed at 200KB.
+Also: a macOS notification on each new polling error, saying what to do for the fixable ones (Screen Recording names the binary to grant — the launcher under launchd, else the real `node`; a missing probe says to run `./build.sh`). Optional notifications on transitions (`NOTIFY_ON_CHANGE`, off); `SIGINT`/`SIGTERM` stops polling, kills the in-flight poll's commands, waits for its write so OFF lands last, writes OFF, and exits; `logs.log`/`errors.log` trimmed at 200KB.
 
 `probe` checks, in order: **lock** (`CGSSessionScreenIsLocked`; locked → OFF, checked first since it needs no permission), **Screen Recording** (exits 1 if missing), **meeting** (searches all windows, including minimized, with `isMeetingWindow`), **camera** (only in a meeting; any CoreMediaIO device running — the green-LED signal).
 
