@@ -111,8 +111,9 @@ function runProbe() {
         if (e.code === "ETIMEDOUT") throw new Error("Probe timed out after 2s");
         if (e.signal) throw e; // Killed by Ctrl-C/shutdown — the caller ignores it
         const stderr = e.stderr?.toString().trim() || e.message;
-        // process.execPath is the real node binary, so after a Node upgrade this names the new one to grant
-        if (stderr.includes("Screen Recording")) throw probeError(`Probe failed: ${stderr}`, `Grant Screen Recording to ${process.execPath} (System Settings → Privacy & Security → Screen & System Audio Recording), then restart the monitor`);
+        // The launcher under launchd, else the real node binary
+        const grantee = process.env.ON_AIR_SIGN_LAUNCHER ?? process.execPath;
+        if (stderr.includes("Screen Recording")) throw probeError(`Probe failed: ${stderr}`, `Grant Screen Recording to ${grantee} (System Settings → Privacy & Security → Screen & System Audio Recording), then restart the monitor`);
         throw new Error(`Probe failed: ${stderr}`);
     }
 }

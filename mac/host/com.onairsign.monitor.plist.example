@@ -6,13 +6,15 @@
     <string>com.onairsign.monitor</string>
 
     <!-- Replace <PATH_TO_NODE> (output of `which node`) and <PATH_TO_REPO> -->
+    <!-- Screen Recording is granted to the signed launcher, so it survives Node upgrades -->
     <key>ProgramArguments</key>
     <array>
+        <string><PATH_TO_REPO>/mac/host/launcher</string>
         <string><PATH_TO_NODE></string>
         <string><PATH_TO_REPO>/mac/host/monitor.mjs</string>
     </array>
 
-    <!-- Start on login; relaunch only after a crash, so a graceful stop (which turns the sign off) stays stopped -->
+    <!-- Start on login; relaunch only after a crash, so a graceful stop stays stopped -->
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>

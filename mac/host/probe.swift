@@ -78,7 +78,7 @@ func isCameraInUse() -> Bool {
 // Fail loudly (exit 1 + reason on stderr) — without Screen Recording every check reads "no meeting"
 func requireScreenRecording() {
     guard CGPreflightScreenCaptureAccess() else {
-        fputs("Screen Recording permission not granted — enable it for the app running the monitor (your terminal, or node under launchd) in System Settings → Privacy & Security → Screen Recording\n", stderr)
+        fputs("Screen Recording permission not granted — enable it for the app running the monitor (your terminal, or the launcher under launchd) in System Settings → Privacy & Security → Screen Recording\n", stderr)
         exit(1)
     }
 }

@@ -5,4 +5,5 @@ win/host/launch-monitor.vbs
 win/host/On Air sign monitor.xml
 mac/host/com.onairsign.monitor.plist
 mac/host/probe
+mac/host/launcher
 .DS_Store

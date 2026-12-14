@@ -28,6 +28,7 @@ Setting the feed's value (`off`/`yellow`/`red`) on the Adafruit IO dashboard cha
 Requires Node.js and the Xcode Command Line Tools (`swiftc`).
 ```bash
 cd mac/host
+./create-cert.sh   # Once: a self-signed certificate for the launcher (see below)
 ./build.sh
 # On your home network, create .env with your router's MAC and Adafruit IO credentials:
 echo "HOME_ROUTER_MAC=$(arp -n "$(route -n get default | awk '/gateway:/ {print $2}')" | awk '{print $4}')" > .env
@@ -35,7 +36,7 @@ echo "ADAFRUIT_IO_USERNAME=<username>" >> .env
 echo "ADAFRUIT_IO_KEY=<key>" >> .env   # Adafruit IO → My Key
 node monitor.mjs
 ```
-Grant **Screen Recording** (System Settings → Privacy & Security) to the app running the monitor — your terminal, or under launchd the real `node` binary (`realpath "$(which node)"`). Without it no meeting is detected; the monitor logs it and shows a notification. Homebrew Node upgrades need a re-grant.
+Grant **Screen Recording** (System Settings → Privacy & Security) to the app running the monitor — your terminal, or under launchd `mac/host/launcher`. Without it no meeting is detected; the monitor logs it and shows a notification. The launcher is signed with the certificate from `create-cert.sh`, so the grant survives Node upgrades and rebuilds.
 
 To start on login, copy `mac/host/com.onairsign.monitor.plist.example` → `mac/host/com.onairsign.monitor.plist`, fill in your Node.js and repo paths, then:
 ```bash
