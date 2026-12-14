@@ -36,7 +36,7 @@ Also: a macOS notification on each new polling error, saying what to do for the 
 | Window owner | Rule | Notes |
 |---|---|---|
 | `Zoom` | title contains `Zoom Meeting` | the main `Zoom Workplace` window doesn't match |
-| `Slack` | title contains `[Main]` | Slack tags its main window `[Main] 🏠` only while a huddle is open. Undocumented — re-check with `--dump-windows` if huddles stop registering |
+| `Slack` | title is exactly `Slack` | a hidden (off-screen, layer 1000) window that exists only during a huddle, even with the huddle window closed. `[Main]` isn't a huddle signal — it marks the main window whenever several Slack windows are open. Undocumented — re-check with `--dump-windows` if huddles stop registering |
 | `Google Chrome` | title starts with `Meet - ` | the Meet tab, or its floating window when another tab is active |
 | `Webex`, `Microsoft Teams` | any window | no fixed meeting title, and only ever opened for meetings — the sign stays on until the app is quit (Cmd+Q) |
 

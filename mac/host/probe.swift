@@ -28,7 +28,7 @@ func allWindows() -> [(owner: String, title: String)] {
 func isMeetingWindow(owner: String, title: String) -> Bool {
     switch owner {
     case "Zoom": return title.contains("Zoom Meeting")
-    case "Slack": return title.contains("[Main]") // Slack tags its main window this way only while a huddle is open
+    case "Slack": return title == "Slack" // Hidden overlay window that exists only during a huddle
     case "Google Chrome": return title.hasPrefix("Meet - ") // Meet tab, or its floating window when another tab is active
     case "Webex", "Microsoft Teams": return true // Only ever opened for meetings, so running means in a meeting
     default: return false
